@@ -27,6 +27,7 @@ const EM_CARTAZ = [
   {
     titulo: "O Homem que Virou Suco",
     ano: 1980,
+    sinopse: "A polícia de São Paulo comete um erro ao perseguir um poeta por acreditarem ser um homem que esfaqueou o próprio patrão.",
   },
   {
     titulo: "Morto Não Fala",

@@ -57,8 +57,9 @@ h1 { margin-bottom: 32px; }
   box-shadow: 0 1px 0 var(--line), 0 10px 30px -18px rgba(20,25,45,.45);
   overflow: hidden;
 }
+.modo-cena .ticket .poster { aspect-ratio: 16/9; }
 .ticket .poster {
-  aspect-ratio: 16/9; background: linear-gradient(135deg, var(--red), #6a2a8c);
+  aspect-ratio: 2/3; background: linear-gradient(135deg, var(--red), #6a2a8c);
   display: flex; align-items: flex-end; padding: 14px;
   background-size: cover; background-position: center;
 }
@@ -69,6 +70,14 @@ h1 { margin-bottom: 32px; }
 .ticket h3 { font-size: 1.45rem; font-weight: 800; }
 .meta { color: var(--muted); font-size: .9rem; margin: 6px 0 10px; }
 .ticket p { margin: 0; font-size: .95rem; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.head h2 { margin: 0; }
+.seg { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; padding: 2px; }
+.seg button {
+  font: 600 .85rem var(--body); color: var(--muted); background: none; border: 0;
+  border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 /* picote + canhoto */
 .stub {
   position: relative; border-top: 2px dashed var(--line);
@@ -127,7 +136,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
   <h1 id="titulo"></h1>
 
   <section aria-labelledby="h-cartaz">
-    <h2 id="h-cartaz" style="margin-top:0">Em cartaz</h2>
+    <div class="head">
+      <h2 id="h-cartaz">Em cartaz</h2>
+      <div class="seg" id="modo" role="group" aria-label="Tipo de imagem" hidden>
+        <button type="button" data-modo="poster" aria-pressed="true">Pôster</button>
+        <button type="button" data-modo="cena" aria-pressed="false">Cena</button>
+      </div>
+    </div>
     <div class="tickets" id="cartaz"></div>
   </section>
 
@@ -165,7 +180,7 @@ const TMDB = {
     return r.json();
   },
   async buscar(f) {
-    const ck = "tmdb:" + f.titulo + ":" + f.ano;
+    const ck = "tmdb3:" + f.titulo + ":" + f.ano;
     try { const c = localStorage.getItem(ck); if (c) return JSON.parse(c); } catch (e) {}
     let hit = (await this.get("/search/movie", { query: f.titulo, year: f.ano })).results?.[0];
     if (!hit) hit = (await this.get("/search/movie", { query: f.titulo })).results?.[0];
@@ -177,8 +192,8 @@ const TMDB = {
       diretor: (d.credits?.crew || []).filter(c => c.job === "Director").map(c => c.name).join(", "),
       duracao: min ? Math.floor(min / 60) + "h" + String(min % 60).padStart(2, "0") : "",
       sinopse: d.overview || "",
-      poster: d.backdrop_path ? "https://image.tmdb.org/t/p/w780" + d.backdrop_path
-            : d.poster_path ? "https://image.tmdb.org/t/p/w500" + d.poster_path : "",
+      poster: d.poster_path ? "https://image.tmdb.org/t/p/w500" + d.poster_path : "",
+      cena: d.backdrop_path ? "https://image.tmdb.org/t/p/w780" + d.backdrop_path : "",
     };
     try { localStorage.setItem(ck, JSON.stringify(out)); } catch (e) {}
     return out;
@@ -199,8 +214,9 @@ async function completar(f) {
 }
 
 function cartao(f, i) {
-  const poster = f.poster
-    ? `<div class="poster" style="background-image:url('${esc(f.poster)}')" role="img" aria-label="Imagem de ${esc(f.titulo)}"></div>`
+  const img = modo === "cena" ? (f.cena || f.poster) : (f.poster || f.cena);
+  const poster = img
+    ? `<div class="poster" style="background-image:url('${esc(img)}')" role="img" aria-label="Imagem de ${esc(f.titulo)}"></div>`
     : `<div class="poster" aria-hidden="true"><span>${esc(f.emoji || f.titulo.slice(0, 1))}</span></div>`;
   return `<article class="ticket">
     ${poster}
@@ -218,7 +234,12 @@ function cartao(f, i) {
 }
 
 let cartaz = EM_CARTAZ;
+let modo = "poster";
+try { if (localStorage.getItem("modo-imagem") === "cena") modo = "cena"; } catch (e) {}
 const desenharCartaz = () => {
+  $("cartaz").classList.toggle("modo-cena", modo === "cena");
+  $("modo").hidden = !cartaz.some(f => f.poster || f.cena);
+  document.querySelectorAll("#modo button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modo === modo)));
   $("cartaz").innerHTML = cartaz.length
     ? cartaz.map(cartao).join("")
     : `<div class="vazio">Nenhum filme em cartaz agora. Adicione em EM_CARTAZ no data.js.</div>`;
@@ -244,6 +265,15 @@ $("vistos").innerHTML = lista.length ? lista.map(f => {
     ${media !== null ? `<div class="media">Média da sessão: <b>${fmtNota(Math.round(media * 100) / 100)}</b> de 5</div>` : ""}
   </article>`;
 }).join("") : `<div class="vazio">Ainda não assistimos nenhum. A primeira sessão vai aparecer aqui.</div>`;
+
+// Alternar pôster / cena
+$("modo").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-modo]");
+  if (!b) return;
+  modo = b.dataset.modo;
+  try { localStorage.setItem("modo-imagem", modo); } catch (err) {}
+  desenharCartaz();
+});
 
 // Botão "Quero esse": abre o WhatsApp com a mensagem pronta
 let t;
