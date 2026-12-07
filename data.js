@@ -4,65 +4,48 @@
 
 const SITE = {
   titulo: "Sessão da noite",
-  subtitulo: "Escolhe um dos três. Os outros esperam a próxima vez.",
   // Nomes de quem dá nota. Use os mesmos nomes dentro de "notas" lá embaixo.
-  pessoas: ["Eu", "Amiga"],
+  pessoas: ["João", "Isabelly"],
+
+  // Busca automática de sinopse, gênero, diretor, duração e pôster em português.
+  // 1) Crie uma conta grátis em themoviedb.org
+  // 2) Configurações > API > copie a "Chave da API" (ou o "Token de Leitura da API")
+  // 3) Cole aqui embaixo. Se deixar vazio, o site usa só os textos escritos à mão.
+  // Obs.: como o repositório é público, essa chave fica visível. A do TMDB só lê dados, então o risco é baixo.
+  tmdbKey: "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJmYzNlMzBjYTFiMTU0MWZmNmFjNDRhNGEyODA0MDkxZCIsIm5iZiI6MTc5NjY3OTg5Ni44OTMsInN1YiI6IjZiMTcyOGQ4OGM4N2RhNTg1NDgzZjAyZCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.9H503zSLTEcjxgO-oskCAY5JnoY9wWSmyckUnjDmF4c",
 };
 
-// Os 3 filmes que ela pode escolher agora.
-// "poster" é opcional (link de uma imagem). "onde" = onde dá pra assistir.
+// Os filmes que ela pode escolher agora.
+// Só "titulo" e "ano" são obrigatórios: com a chave do TMDB, o resto vem sozinho.
+// Qualquer campo escrito aqui tem prioridade sobre o que vem da busca automática.
+// Campos: emoji, titulo, ano, genero, diretor, duracao, sinopse, onde (streaming), poster (link).
 const EM_CARTAZ = [
   {
-    titulo: "Parasita",
-    ano: 2019,
-    genero: "Suspense, drama",
-    duracao: "2h12",
-    onde: "Max",
-    sinopse: "Uma família pobre vai se infiltrando, um por um, na casa de uma família rica.",
-    poster: "",
+    titulo: "Lúcio Flávio, o Passageiro da Agonia",
+    ano: 1977,
   },
   {
-    titulo: "Her",
-    ano: 2013,
-    genero: "Romance, ficção científica",
-    duracao: "2h06",
-    onde: "Aluguel",
-    sinopse: "Um escritor solitário se apaixona pela voz do sistema operacional do seu celular.",
-    poster: "",
+    titulo: "O Homem que Virou Suco",
+    ano: 1980,
   },
   {
-    titulo: "Whiplash",
-    ano: 2014,
-    genero: "Drama, música",
-    duracao: "1h47",
-    onde: "Netflix",
-    sinopse: "Um jovem baterista e um professor que não aceita nada menos que perfeito.",
-    poster: "",
+    titulo: "Morto Não Fala",
+    ano: 2018,
   },
 ];
 
-// Os próximos da fila. Quando um filme de cima for assistido,
-// mova o primeiro daqui para EM_CARTAZ e adicione outro aqui.
-const RESERVA = [
-  { titulo: "Questão de Tempo", ano: 2013, onde: "Prime Video" },
-  { titulo: "Nomadland", ano: 2020, onde: "Disney+" },
-];
-
-// Filmes já vistos (o mais recente primeiro).
-// data: "AAAA-MM-DD" | notas: de 0.5 a 5, de meio em meio ponto.
+// Filmes já vistos. Quando assistirem um, mova-o de EM_CARTAZ para cá
+// e preencha data, onde e notas (de 0.5 a 5, de meio em meio ponto).
+// Exemplo:
+//   { titulo: "Morto Não Fala", ano: 2018, data: "2026-12-20", onde: "Netflix",
+//     notas: { "Eu": 4.5, "Amiga": 4 } },
 const ASSISTIDOS = [
-  {
-    titulo: "Clube da Luta",
-    ano: 1999,
-    data: "2026-11-28",
-    onde: "Disney+",
-    notas: { "Eu": 4.5, "Amiga": 4 },
-  },
-  {
-    titulo: "Divertida Mente",
-    ano: 2015,
-    data: "2026-11-14",
-    onde: "Disney+",
-    notas: { "Eu": 5, "Amiga": 3.5 },
-  },
+  { titulo: "A Substância", ano: 2018, data: "2026-11-17", onde: "Netflix",
+    notas: { "João": 2, "Isabelly": 2 } },
+
+  { titulo: "A Força dos Sentidos", ano: 1978, data: "2026-12-05", onde: "Pirata",
+    notas: { "João": 3.5, "Isabelly": 3.5 } },
+
+  { titulo: "O Dia que te Conheci", ano: 2023, data: "2026-12-06", onde: "Pirata",
+    notas: { "João": 3, "Isabelly": 4 } },
 ];
