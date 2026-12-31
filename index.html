@@ -78,17 +78,23 @@ h1 { margin-bottom: 32px; }
   border-radius: 999px; padding: 6px 14px; cursor: pointer;
 }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* abas */
+.abas { display: flex; gap: 4px 24px; flex-wrap: wrap; border-bottom: 2px solid var(--line); margin-bottom: 20px; }
+.abas button {
+  font: 500 1.05rem var(--head); color: var(--muted); background: none; border: 0;
+  border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 8px 0; cursor: pointer;
+}
+.abas button[aria-selected="true"] { color: var(--ink); font-weight: 800; border-bottom-color: var(--red); }
 /* picote + canhoto */
 .stub {
   position: relative; border-top: 2px dashed var(--line);
-  padding: 14px 18px; display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 14px 18px; display: flex; justify-content: center;
 }
 .stub::before, .stub::after {
   content: ""; position: absolute; top: -11px; width: 20px; height: 20px;
   border-radius: 50%; background: var(--bg);
 }
 .stub::before { left: -10px; } .stub::after { right: -10px; }
-.onde { font-weight: 600; font-size: .9rem; }
 button.pick {
   font: 600 .95rem var(--body); background: var(--red); color: var(--red-ink);
   border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer;
@@ -143,7 +149,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
         <button type="button" data-modo="cena" aria-pressed="false">Cena</button>
       </div>
     </div>
-    <div class="tickets" id="cartaz"></div>
+    <div class="abas" id="abas" role="tablist" aria-label="Categoria de filmes">
+      <button type="button" role="tab" id="aba-nacionais" data-aba="nacionais" aria-controls="cartaz">Nacionais</button>
+      <button type="button" role="tab" id="aba-seculo21" data-aba="seculo21" aria-controls="cartaz">Século XXI</button>
+      <button type="button" role="tab" id="aba-anos90" data-aba="anos90" aria-controls="cartaz">Anos 90</button>
+    </div>
+    <div class="tickets" id="cartaz" role="tabpanel"></div>
   </section>
 
   <section aria-labelledby="h-vistos">
@@ -227,25 +238,59 @@ function cartao(f, i) {
       <p>${esc(f.sinopse)}</p>
     </div>
     <div class="stub">
-      <span class="onde">${f.onde ? "Onde: " + esc(f.onde) : ""}</span>
       <button class="pick" data-i="${i}">Quero esse</button>
     </div>
   </article>`;
 }
 
-let cartaz = EM_CARTAZ;
+// EM_CARTAZ pode ser um objeto com uma lista por aba.
+// Se ainda for uma lista única (formato antigo), ela vai para a aba Nacionais.
+const listas = { nacionais: [], seculo21: [], anos90: [],
+  ...(Array.isArray(EM_CARTAZ) ? { nacionais: EM_CARTAZ } : EM_CARTAZ) };
+let aba = "nacionais";
+try { const a = localStorage.getItem("aba-cartaz"); if (["nacionais", "seculo21", "anos90"].includes(a)) aba = a; } catch (e) {}
+let cartaz = [];
 let modo = "poster";
 try { if (localStorage.getItem("modo-imagem") === "cena") modo = "cena"; } catch (e) {}
 const desenharCartaz = () => {
+  cartaz = listas[aba];
+  document.querySelectorAll("#abas button").forEach(b => {
+    const ativa = b.dataset.aba === aba;
+    b.setAttribute("aria-selected", String(ativa));
+    b.tabIndex = ativa ? 0 : -1;
+  });
+  $("cartaz").setAttribute("aria-labelledby", "aba-" + aba);
   $("cartaz").classList.toggle("modo-cena", modo === "cena");
   $("modo").hidden = !cartaz.some(f => f.poster || f.cena);
   document.querySelectorAll("#modo button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modo === modo)));
   $("cartaz").innerHTML = cartaz.length
     ? cartaz.map(cartao).join("")
-    : `<div class="vazio">Nenhum filme em cartaz agora. Adicione em EM_CARTAZ no data.js.</div>`;
+    : `<div class="vazio">Nenhum filme em cartaz agora. Adicione em EM_CARTAZ.${aba} no data.js.</div>`;
 };
 desenharCartaz();
-Promise.all(EM_CARTAZ.map(completar)).then(r => { cartaz = r; desenharCartaz(); });
+Object.keys(listas).forEach(k =>
+  Promise.all(listas[k].map(completar)).then(r => { listas[k] = r; if (k === aba) desenharCartaz(); })
+);
+
+// Trocar de aba (clique ou setas do teclado)
+const abrirAba = (nome) => {
+  aba = nome;
+  try { localStorage.setItem("aba-cartaz", aba); } catch (e) {}
+  desenharCartaz();
+};
+$("abas").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-aba]");
+  if (b) abrirAba(b.dataset.aba);
+});
+$("abas").addEventListener("keydown", (e) => {
+  const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!passo) return;
+  e.preventDefault();
+  const bs = [...document.querySelectorAll("#abas button")];
+  const prox = bs[(bs.findIndex(b => b.dataset.aba === aba) + passo + bs.length) % bs.length];
+  abrirAba(prox.dataset.aba);
+  prox.focus();
+});
 
 // Assistidos
 const lista = [...ASSISTIDOS].sort((a, b) => String(b.data).localeCompare(String(a.data)));
@@ -259,7 +304,7 @@ $("vistos").innerHTML = lista.length ? lista.map(f => {
   return `<article class="log">
     <div>
       <h3>${esc(f.titulo)}</h3>
-      <div class="meta">${[f.ano, fmtData(f.data), f.onde ? "via " + f.onde : ""].filter(Boolean).map(esc).join(", ")}</div>
+      <div class="meta">${[f.ano, fmtData(f.data)].filter(Boolean).map(esc).join(", ")}</div>
     </div>
     <div class="ratings">${notas}</div>
     ${media !== null ? `<div class="media">Média da sessão: <b>${fmtNota(Math.round(media * 100) / 100)}</b> de 5</div>` : ""}
