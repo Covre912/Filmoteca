@@ -61,4 +61,10 @@ const ASSISTIDOS = [
 
   { titulo: "O Dia que te Conheci", ano: 2023, data: "2026-12-06",
     notas: { "João": 3, "Isabelly": 4 } },
+
+  { titulo: "Pecadores", ano: 2025, data: "2026-12-21",
+    notas: { "João": 3, "Isabelly": 4 } },
+
+  { titulo: "Tudo Pode Ser Visto", ano: 2026, data: "2026-12-28",
+    notas: { "João": 5, "Isabelly": 3.5 } },
 ];
